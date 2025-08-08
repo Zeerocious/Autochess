@@ -197,7 +197,7 @@ def handle_autochess_command(
                         app.client.chat_update(
                             channel=game.channel_id,
                             ts=game.main_message_ts,
-                            text="Error updating message",
+                            text="Chess Game",
                             blocks=blocks,
                         )
 
