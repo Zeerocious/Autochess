@@ -29,9 +29,9 @@ class ChessBoard:
                 self.move_history.append(move_str)
                 return True, move_description
             else:
-                return False, f"Illegal move: {move_str}"
-        except ValueError as e:
-            return False, f"Invalid move format: {move_str} ({str(e)})"
+                return False, f"Illegal move: `{move_str}`"
+        except ValueError:
+            return False, f"Invalid move format: `{move_str}`"
 
     def _get_move_description(self, move: chess.Move, move_str: str) -> str:
         """Generate a detailed description of the move."""
@@ -40,14 +40,19 @@ class ChessBoard:
             return f"Move {move_str} played successfully"
 
         piece_names = {
-            chess.PAWN: "Pawn",
-            chess.KNIGHT: "Knight",
-            chess.BISHOP: "Bishop",
-            chess.ROOK: "Rook",
-            chess.QUEEN: "Queen",
-            chess.KING: "King",
+            chess.PAWN: "pawn",
+            chess.KNIGHT: "knight",
+            chess.BISHOP: "bishop",
+            chess.ROOK: "rook",
+            chess.QUEEN: "queen",
+            chess.KING: "king",
         }
-        piece_name = piece_names.get(piece.piece_type, "Piece")
+        piece_name = piece_names.get(piece.piece_type, "piece")
+
+        # Get piece color
+        color = "White" if piece.color == chess.WHITE else "Black"
+        colored_piece = f"{color} {piece_name}"
+
         to_square = chess.square_name(move.to_square)
 
         # Check if it's a capture
@@ -56,28 +61,38 @@ class ChessBoard:
         # Special moves
         if self.board.is_castling(move):
             return (
-                "Castles kingside (O-O)"
+                f"{color} castles kingside (O-O)"
                 if move.to_square > move.from_square
-                else "Castles queenside (O-O-O)"
+                else f"{color} castles queenside (O-O-O)"
             )
 
         if self.board.is_en_passant(move):
-            return f"Pawn captures en passant on {to_square}"
+            return f"{colored_piece} captures en passant on `{to_square}`"
 
         # Promotion
         if move.promotion:
-            promoted_piece = piece_names.get(move.promotion, "Piece")
+            promoted_piece = piece_names.get(move.promotion, "piece")
             if captured_piece:
-                return f"Pawn captures on {to_square} and promotes to {promoted_piece}"
+                return (
+                    f"{colored_piece} captures on `{to_square}` and promotes to "
+                    f"{promoted_piece}"
+                )
             else:
-                return f"Pawn advances to {to_square} and promotes to {promoted_piece}"
+                return (
+                    f"{colored_piece} advances to `{to_square}` and promotes to "
+                    f"{promoted_piece}"
+                )
 
         # Regular moves
         if captured_piece:
+            captured_color = "White" if captured_piece.color == chess.WHITE else "Black"
             captured_name = piece_names.get(captured_piece.piece_type, "piece")
-            return f"{piece_name} captures {captured_name} on {to_square}"
+            return (
+                f"{colored_piece} captures {captured_color} {captured_name} "
+                f"on `{to_square}`"
+            )
         else:
-            return f"{piece_name} moves to {to_square}"
+            return f"{colored_piece} moves to `{to_square}`"
 
     def get_board_image_url(self, size: int = 3) -> str:
         """Get Chess.com board image URL for this board state."""
@@ -127,6 +142,9 @@ class ChessGame:
         self.player_black = player_black
         self.game_id = f"{player_white}_vs_{player_black}"
         self.is_active = True
+        self.thread_ts = None
+        self.main_message_ts = None  # Store main message timestamp for updates
+        self.channel_id = None  # Store channel ID for message updates
 
     def make_move(self, player: str, move: str) -> Tuple[bool, str]:
         """Make a move in the game."""
@@ -161,14 +179,27 @@ class ChessGame:
         game_status = self.board.get_game_status()
 
         return (
-            f"Game: {self.player_white} vs {self.player_black} | "
-            f"Moves: {move_count} | Last: {last_move} | {game_status}"
+            f"Game: {self.player_white} (White) vs "
+            f"{self.player_black} (Black) | "
+            f"Moves: {move_count} | Last: `{last_move}` | {game_status}"
         )
 
     def get_board_display(self) -> str:
         """Get a display-friendly board representation with image URL."""
         board_image_url = self.board.get_board_image_url()
         return f"<{board_image_url}| View Board>\n"
+
+    def get_current_player_info(self) -> Tuple[str, str]:
+        """Get current player and their color."""
+        import chess
+
+        current_player = (
+            self.player_white
+            if self.board.board.turn == chess.WHITE
+            else self.player_black
+        )
+        current_color = "White" if self.board.board.turn == chess.WHITE else "Black"
+        return current_player, current_color
 
 
 class GameManager:
