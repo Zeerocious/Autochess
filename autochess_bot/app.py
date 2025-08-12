@@ -44,7 +44,7 @@ def handle_autochess_command(
 • Pieces: K=King | Q=Queen | R=Rook | B=Bishop | N=Knight | pawns (no letter)
 • Rank names: 1-8 | File names: a-h
 • Example moves:
-• `e4` - Move the pawn from to e4
+• `e4` - Move the pawn to e4
 • `ed5` - Move the pawn in the e file to d5 (capture)
 • `Qf3` - Move the Queen from f1 to f3
 • `N3d2` - Knight from rank 3 moves to d2
